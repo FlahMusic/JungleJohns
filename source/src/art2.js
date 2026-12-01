@@ -28,8 +28,8 @@ function floatSprite(text, col) { return spr('fl_' + col + text, pxTextW(text) +
 const BOSS = { skin: '#f2c49a', hair: '#3a2414', shirt: '#2e9a4a', leaf: '#f2d23a', shorts: '#2a4a8a', boot: '#f6f6f2', stripe: '#e2342a', wheel: '#ffb21c', pad: '#e2342a', sole: '#3a3a40' };
 const OUTFITS = { jumpsuit: { shirt: '#f6f6f2', leaf: '#e8c040', shorts: '#f6f6f2' } }; // from the rack in Elvis's dressing room
 function bossSprite(dir, pose, carry, wheelF, shoes, outfit) {
-  return spr(`boss_${dir}_${pose}_${carry ? 1 : 0}_${wheelF}_${shoes ? 1 : 0}_${outfit || ''}`, 20, 31, g => {
-    g.translate(2, 4); const B = outfit ? { ...BOSS, ...OUTFITS[outfit] } : BOSS, sk = B.skin, sd = shade(sk, -0.18);
+  return spr(`boss_${dir}_${pose}_${carry ? 1 : 0}_${wheelF}_${shoes ? 1 : 0}_${outfit || ''}`, 20, 43, g => {
+    g.translate(2, 16); const B = outfit ? { ...BOSS, ...OUTFITS[outfit] } : BOSS, sk = B.skin, sd = shade(sk, -0.18);
     const crouch = pose === 'glide' || pose === 'brake' ? 1 : 0; const lean = dir === 'side' && pose !== 'idle' && !shoes ? 1 : 0;
     const wcol = wheelF ? B.wheel : shade(B.wheel, -0.25);
     const skate = shoes ? (x, y, w) => { P(g, x, y, w, 2, B.boot); P(g, x, y + 1, w, 1, B.stripe); P(g, x, y + 2, w, 1, B.sole); }
@@ -71,5 +71,20 @@ function bossSprite(dir, pose, carry, wheelF, shoes, outfit) {
     if (dir === 'down') { P(g, hx, hy - 2, 10, 3, H); P(g, hx + 1, hy - 3, 8, 1, H); P(g, hx - 1, hy - 1, 1, 4, H); P(g, hx + 10, hy - 1, 1, 4, H); P(g, hx + 2, hy - 3, 2, 1, hl); P(g, hx + 6, hy - 2, 2, 1, hl); P(g, hx, hy + 1, 10, 2, '#f6f6f2'); P(g, hx, hy + 2, 10, 1, '#e2342a'); }
     else if (dir === 'up') { P(g, hx - 1, hy - 2, 12, 8, H); P(g, hx + 1, hy - 3, 8, 1, H); P(g, hx, hy + 6, 10, 2, H); P(g, hx + 3, hy - 2, 3, 1, hl); P(g, hx - 1, hy + 1, 12, 2, '#f6f6f2'); P(g, hx - 1, hy + 2, 12, 1, '#e2342a'); }
     else { P(g, hx - 1, hy - 2, 9, 3, H); P(g, hx, hy - 3, 7, 1, H); P(g, hx - 1, hy + 1, 4, 6, H); P(g, hx + 2, hy - 3, 2, 1, hl); P(g, hx, hy + 1, 10, 2, '#f6f6f2'); P(g, hx, hy + 2, 10, 1, '#e2342a'); }
+    wizHat(g, dir, pose, hx, hy);
   }, true);
+}
+// the boss's wizard hat: floppy blue cone with stars, gold band. the tip lags behind when you're moving
+function wizHat(g, dir, pose, hx, hy) {
+  const moving = pose !== 'idle', side = dir === 'side', cx0 = hx + 5 + (side ? -1 : 0), base = hy - 3;
+  const flop = dir === 'up' ? -1 : 1, tilt = side ? -0.22 : 0;
+  P(g, hx - 2, base, 14, 2, '#1c2f86'); P(g, hx - 2, base, 14, 1, '#2a4ab8'); // brim
+  for (let i = 0; i < 13; i++) { const y = base - 1 - i, w = Math.max(1, Math.round(9 - i * 0.72));
+    const bend = side ? -(i > (moving ? 4 : 7) ? (i - (moving ? 4 : 7)) * (moving ? 0.75 : 0.5) : 0) : flop * (i > 7 ? (i - 7) * 0.8 : 0);
+    const x0 = Math.round(cx0 + i * tilt + bend - w / 2);
+    P(g, x0, y, w, 1, '#2a4ab8'); P(g, x0, y, Math.max(1, Math.round(w * 0.3)), 1, '#3e66e0'); if (w > 2) P(g, x0 + w - 1, y, 1, 1, '#1c2f86');
+    if (i === 0) P(g, x0, y, w, 1, '#f2c230'); // gold band
+    if ((i === 3 && dir !== 'up') || i === 7) P(g, x0 + Math.floor(w / 2) - (i === 7 ? 1 : 0), y, 1, 1, '#ffd84a'); // stars
+    if (i === 4 && dir === 'down') P(g, x0 + 1, y, 1, 1, '#fff6c0');
+    if (i === 12) P(g, x0, y - 1, 1, 1, '#ffd84a'); }
 }

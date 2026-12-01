@@ -325,7 +325,7 @@ const LINES = {
   ],
 };
 // clean mode swaps
-const CLEAN = [[/\bthe hell\b/g, 'the heck'], [/\bhell\b/g, 'heck'], [/\bdamn\b/g, 'dang'], [/\bshit\b/g, 'crap'], [/\bgod bless\b/g, 'bless'], [/\bass\b/g, 'butt']];
+const CLEAN = [[/\bthe hell\b/g, 'the heck'], [/\bhell\b/g, 'heck'], [/goddamn/g, 'gosh-darn'], [/\bdamn\b/g, 'dang'], [/\bfuckin(g?)\b/g, 'freakin$1'], [/fuck/g, 'frick'], [/\bshitty\b/g, 'crappy'], [/shit/g, 'crap'], [/\bassholes?\b/g, 'butthead'], [/\bbastard/g, 'jerk'], [/\bson of a bitch\b/g, 'son of a gun'], [/\bbitch/g, 'jerk'], [/\bprick\b/g, 'jerk'], [/\bpissed\b/g, 'ticked'], [/\bgod bless\b/g, 'bless'], [/\bass\b/g, 'butt']];
 
 // tool definitions
 const TOOLS = [

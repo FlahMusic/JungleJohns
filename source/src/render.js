@@ -105,7 +105,7 @@ function drawBoss() {
   else if (s > 6) { if (PL.braking) pose = 'brake'; else if (PL.input) { const ph = (PL.stride || 0) / (PL.period || 0.34); pose = ph < 0.45 ? (PL.side ? 'pushL' : 'pushR') : 'glide'; } else pose = 'glide'; }
   const dk = PL.dir === 'left' || PL.dir === 'right' ? 'side' : PL.dir; const wf = Math.floor(PL.anim / 3) % 2;
   shadow(PL.x, PL.y + 0.5, 6);
-  drawSpr(bossSprite(dk, pose, PL.carry.length > 0, PL.walk ? 0 : wf, PL.walk, PL.outfit), PL.x - 10 + (dk !== 'side' ? Math.round(PL.lean || 0) : 0), PL.y - 28, PL.dir === 'left');
+  drawSpr(bossSprite(dk, pose, PL.carry.length > 0, PL.walk ? 0 : wf, PL.walk, PL.outfit), PL.x - 10 + (dk !== 'side' ? Math.round(PL.lean || 0) : 0), PL.y - 40, PL.dir === 'left');
   PL.carry.forEach((k, i) => drawSpr(crateSprite(k), PL.x - 7, PL.y - 36 - i * 8));
   if (PL.carts) drawTrain(PL, PL.carts);
   if (s > 55 && Math.random() < 0.35) RT.parts.push({ x: PL.x - PL.vx * 0.06 + (Math.random() - 0.5) * 6, y: PL.y - 1, vx: -PL.vx * 0.2, vy: -6, t: 0.35, c: '#ffffff', dust: true });
@@ -188,7 +188,7 @@ function render() {
     else if (k === 3) { drawPerson(e, e.look, e.carry ? [e.carry] : null); if (e.train) drawTrain(e, e.train); }
     else if (k === 4) drawBoss();
   }
-  if (RT.sleeping) { drawSpr(bossSprite('down', 'idle', false, 0), PL.x - 10, PL.y - 28); }
+  if (RT.sleeping) { drawSpr(bossSprite('down', 'idle', false, 0), PL.x - 10, PL.y - 40); }
   // drone + monorail (above everything)
   if (ST.ups.drone && W.spots.drone) drawSpr(propSprite('drone', Math.floor(R.t * 12) % 2), W.spots.drone[0] * T - 15 + Math.sin(R.t * 0.8) * 10, W.spots.drone[1] * T - 26 + Math.sin(R.t * 2) * 3);
   drawMonorail();
