@@ -25,6 +25,7 @@ function bindInput() {
     if (e.code >= 'Digit1' && e.code <= 'Digit4') PL.tool = +e.code.slice(5) - 1;
     if (e.code === 'KeyQ' || e.code === 'Tab') PL.tool = (PL.tool + 1) % TOOLS.length;
     if (e.code === 'KeyR') toggleSkates();
+    if (e.code === 'KeyF') bossThrow();
   });
   addEventListener('keyup', e => { KEYS[e.code] = false; });
   addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });

@@ -176,7 +176,7 @@ function titleHTML() {
   return `${gi}<h1>${typo(CONFIG.storeName)}</h1><div class="tsub">International Market</div>
   <p class="tblurb">You run the wildest grocery store in Ohio. On roller skates. Keep the shelves full, the fish fed, the Big Cheese cold and the lion singing.</p>
   <div class="col tbtn">${hasSave() ? '<button id="t-cont" class="buy">Continue</button>' : ''}<button id="t-new" class="${hasSave() ? '' : 'buy'}">New game</button></div>
-  <p class="small">WASD / arrows to skate. R takes skates off to walk. Space to do stuff. 1-4 swap tools. M for the map. Esc pauses.</p>`;
+  <p class="small">WASD / arrows to skate. R takes skates off to walk. Space to do stuff. F throws food. 1-4 swap tools. M for the map. Esc pauses.</p>`;
 }
 function drawMap() {
   const c = $('#mapc'); const maxW = Math.min(innerWidth - 80, 1100), maxH = innerHeight - 200; const sc = Math.min(maxW / (SW * T), maxH / (MH * T)); c.width = SW * T * sc; c.height = MH * T * sc;

@@ -40,6 +40,8 @@ WHAT'S WHERE (source/src)
   people.js  shoppers: names, regulars, portraits, patience, small talk
   life.js    food court, carts, the crew (Kayla, Dustin), workers chatting
   story.js   the main story, the Big Cheese heist, favors, aisle browsing
+  script.js  the story's words: main story, heist, side gigs (the weirdos with a yellow !)
+  antics.js  comic emote blips, thrown food, scenes acted out in the store, random mischief, F to throw
   art3.js    art for the Eastgate displays and the food court
   music.js   the generated music (built from Slimehedron)
   audio.js   sound effects + picks which music plays where

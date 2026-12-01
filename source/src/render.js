@@ -93,7 +93,8 @@ function shadow(x, y, w = 6) { const g = R.g; g.globalAlpha = 0.22; g.fillStyle 
 function drawPerson(e, look, carryList) {
   const dk = e.dir === 'left' || e.dir === 'right' ? 'side' : e.dir; const fr = FRAMEMAP[e.frame || 0] || 0;
   shadow(e.x, e.y + 0.5, look.kid ? 5 : 6);
-  drawSpr(personSprite(look, dk, fr, carryList && carryList.length), e.x - 9, e.y - 24, e.dir === 'left');
+  const ps = personSprite(look, dk, fr, carryList && carryList.length); if (e.fallT > 0) { drawFallen(e, ps, e.x, e.y); return; }
+  drawSpr(ps, e.x - 9, e.y - 24 - Math.round(e.z || 0), e.dir === 'left');
   if (carryList) carryList.forEach((k, i) => drawSpr(crateSprite(k), e.x - 7, e.y - 34 - i * 8));
 }
 
@@ -105,6 +106,7 @@ function drawBoss() {
   else if (s > 6) { if (PL.braking) pose = 'brake'; else if (PL.input) { const ph = (PL.stride || 0) / (PL.period || 0.34); pose = ph < 0.45 ? (PL.side ? 'pushL' : 'pushR') : 'glide'; } else pose = 'glide'; }
   const dk = PL.dir === 'left' || PL.dir === 'right' ? 'side' : PL.dir; const wf = Math.floor(PL.anim / 3) % 2;
   shadow(PL.x, PL.y + 0.5, 6);
+  if (PL.fallT > 0) { drawFallen(PL, bossSprite('side', 'idle', false, 0, PL.walk, PL.outfit), PL.x, PL.y); return; }
   drawSpr(bossSprite(dk, pose, PL.carry.length > 0, PL.walk ? 0 : wf, PL.walk, PL.outfit), PL.x - 10 + (dk !== 'side' ? Math.round(PL.lean || 0) : 0), PL.y - 40, PL.dir === 'left');
   PL.carry.forEach((k, i) => drawSpr(crateSprite(k), PL.x - 7, PL.y - 36 - i * 8));
   if (PL.carts) drawTrain(PL, PL.carts);
@@ -162,6 +164,7 @@ function render() {
   const rm = RT.room && ROOMS[RT.room], X0 = rm ? (rm.x0 - 1) * T : 0, X1 = rm ? (rm.x1 + 2) * T : SW * T, Y0 = rm ? (rm.y0 - 2) * T : 0, Y1 = rm ? (rm.y1 + 2) * T : MH * T; // rooms keep the camera inside them
   cx = Math.max(X0, Math.min(X1 - R.vw, cx)); cy = Math.max(Y0, Math.min(Y1 - R.vh, cy));
   if (R.vw > X1 - X0) cx = (X0 + X1 - R.vw) / 2; if (R.vh > Y1 - Y0) cy = (Y0 + Y1 - R.vh) / 2;
+  if (R.shake > 0) { cx += (Math.random() - 0.5) * R.shake * 2; cy += (Math.random() - 0.5) * R.shake * 2; } // something big just happened
   R.cx = Math.round(cx * SC) / SC; R.cy = Math.round(cy * SC) / SC;
   g.imageSmoothingEnabled = false; g.fillStyle = '#2a4a2a'; g.fillRect(0, 0, R.cv.width, R.cv.height);
   g.drawImage(W.groundCanvas, R.cx, R.cy, R.vw, R.vh, 0, 0, R.cv.width, R.cv.height);
@@ -266,7 +269,7 @@ function drawOverlay() {
       g.save(); g.translate(ax, ay); g.rotate(a); g.scale(pulse, pulse); g.fillStyle = '#ffe14d'; g.strokeStyle = '#2a1d22'; g.lineWidth = 1.5 * SC; g.beginPath(); g.moveTo(11 * SC, 0); g.lineTo(-6 * SC, -8 * SC); g.lineTo(-2 * SC, 0); g.lineTo(-6 * SC, 8 * SC); g.closePath(); g.fill(); g.stroke(); g.restore();
       questMark(ax - Math.cos(a) * 16 * SC, ay - Math.sin(a) * 16 * SC + 6 * SC, '?'); } }
   // bubbles
-  drawStaffBubbles(); for (const n of RT.snpcs || []) if (n.bubble) drawBubble(sx(n.x), sy(n.y - 30), n.bubble); drawStory();
+  drawStaffBubbles(); for (const n of RT.snpcs || []) if (n.bubble) drawBubble(sx(n.x), sy(n.y - 30), n.bubble); drawEmotes(); drawStory();
   for (const c of RT.custs) { if (!c.bubble) continue; const x = sx(c.x), y = sy(c.y - 30); if (x < -100 || x > R.cv.width + 100 || y < -50 || y > R.cv.height + 50) continue; drawBubble(x, y, c.bubble); }
   // floats
   RT.floats.forEach(f => { g.globalAlpha = Math.min(1, f.t * 1.5); const sp = floatSprite(f.text.replace(/,/g, ''), f.col); drawSpr(sp, Math.round(f.x - sp.width / 2), Math.round(f.y)); g.globalAlpha = 1; });

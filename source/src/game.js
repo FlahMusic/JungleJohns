@@ -148,6 +148,7 @@ function moodHit(c, n, why) { c.mood = Math.max(0, Math.min(100, c.mood + n)); i
 
 function updateCust(c, dt) {
   if (c.bubble) { c.bubble.t -= dt; if (c.bubble.t <= 0) c.bubble = null; }
+  if (c.stunT > 0) { c.stunT -= dt; c.frame = 0; return; } // knocked down, mid-fight, or in a scene
   if (c.state === 'run') { c.runT -= dt; if (stepPath(c, dt, 72) || c.runT <= 0) c.state = 'tag'; if (c.parent && c.parent.state === 'gone') c.state = 'gone'; return; } // a kid who bolted
   if (c.state === 'tag') { // kid follows parent
     const p = c.parent; if (!p) return; const h = p.hist; const tgt = h.length > 10 ? h[h.length - 10] : [p.x - 8, p.y];
@@ -312,7 +313,7 @@ function playerFacing() {
   const fx = PL.x + d[0] * 12, fy = PL.y - 5 + d[1] * 12; return { tx: Math.floor(fx / T), ty: Math.floor(fy / T), px: fx, py: fy };
 }
 function updatePlayer(dt) {
-  if (RT.dialog || RT.menu || RT.sleeping) { PL.vx *= 0.8; PL.vy *= 0.8; return; }
+  if (RT.dialog || RT.menu || RT.sleeping || acting() || PL.fallT > 0) { PL.vx *= 0.8; PL.vy *= 0.8; return; }
   let ix = 0, iy = 0; if (KEYS.ArrowLeft || KEYS.KeyA) ix--; if (KEYS.ArrowRight || KEYS.KeyD) ix++; if (KEYS.ArrowUp || KEYS.KeyW) iy--; if (KEYS.ArrowDown || KEYS.KeyS) iy++;
   PL.input = !!(ix || iy);
   if (ix || iy) { hint('moved'); const l = Math.hypot(ix, iy); ix /= l; iy /= l; PL.dir = Math.abs(ix) > Math.abs(iy) ? (ix > 0 ? 'right' : 'left') : (iy > 0 ? 'down' : 'up'); }
@@ -405,7 +406,7 @@ function cheeseGone() { return ST.heist && ST.heist.state === 'missing' && !ST.h
 function cheeseInfo(tool, o) { if (cheeseGone()) return { o, label: 'The case is empty. The Big Cheese is GONE.' }; return { act: 'cheese', o, label: `Big Cheese cooler: ${Math.round(ST.cheeseTemp)}°F. Space: crank the cold` + (ST.cheeseTemp > 45 ? ' NOW' : '') }; }
 function animInfo(o, tool) { const a = ST.anims[o.anim]; const nm = ANIMS[o.anim].name; if (!a.broken) { if (o.anim === 'elvis') return { act: 'elvis', label: 'Space: make Elvis sing' }; return { label: nm[0].toUpperCase() + nm.slice(1) }; } if (tool !== 'wrench') return { label: `${nm} is broken. Wrench is tool 3.` }; return { act: 'fix', o, label: `Space: fix ${nm} (${a.fix}/4)` }; }
 
-function doAction() {
+function doAction() { if (acting()) return;
   if (RT.dialog) { advanceDialog(); return; }
   if (RT.menu || RT.sleeping) return;
   const t = targetInfo(); if (!t || !t.act) { if (t && t.label) flash(t.label); return; }
@@ -518,7 +519,7 @@ function update(dt) {
   if (RT.dialog || (RT.menu && RT.menu !== 'map')) { updateUI(dt); return; }
   const sub = 1;
   for (let i = 0; i < sub; i++) {
-    updateDay(dt); if (RT.menu === 'report') break; updatePlayer(dt); updateFun(dt); updatePeople(dt); updateLater(dt); updateStaffTalk(dt); updateStory(dt); maybeFavor(dt);
+    updateDay(dt); if (RT.menu === 'report') break; updatePlayer(dt); updateFun(dt); updatePeople(dt); updateLater(dt); updateStaffTalk(dt); updateStory(dt); updateAntics(dt); maybeFavor(dt);
     for (let k = RT.custs.length - 1; k >= 0; k--) { const c = RT.custs[k]; if (c) updateCust(c, dt); }
     updateLanes(dt); updateStaff(dt); updateCars(dt);
     if (RT.elvisT > 0) { RT.elvisT -= dt; if (Math.random() < dt * 4) RT.parts.push({ x: W.spots.elvis[0] * T + (Math.random() - 0.5) * 20, y: (W.spots.elvis[1] - 3) * T, vx: (Math.random() - 0.5) * 20, vy: -25, t: 1.4, note: true, c: pick(Math.random, ['#ffe14d', '#ff8fc0', '#9ff0ff']) }); }

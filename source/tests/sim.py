@@ -16,7 +16,7 @@ with sync_playwright() as p:
     for day in ('Mon','Fri'):
         if day=='Fri': pg.evaluate("()=>{ ST.day=5; startDay(); }")
         r=pg.evaluate("""(mins)=>{ const G=__game; __fail=0; __calls=0; let goalAt=null, maxC=0; const per=[];
-          for(let s=0; s<mins*60*20; s++){ __U(0.05); if(G.RT.menu==='goal') closeMenu(); maxC=Math.max(maxC,G.RT.custs.length);
+          for(let s=0; s<mins*60*20; s++){ __U(0.05); if(G.RT.menu==='goal') closeMenu(); G.RT.huddle=null; G.RT.huddleHeist=null; if(G.RT.dialog){ G.RT.dialog.shown=1e9; advanceDialog(); } maxC=Math.max(maxC,G.RT.custs.length);
             if(goalAt===null && earnedToday()>=dayGoal()) goalAt=+(s/20/60).toFixed(1); if(s%(60*20)===0) per.push(Math.round(earnedToday())); }
           return {day:weekday(), goal:dayGoal(), earned:Math.round(earnedToday()), perMin:Math.round(earnedToday()/mins), idleGoalMin:goalAt, served:G.RT.day.served, custsNow:G.RT.custs.length, maxCusts:maxC,
             avgMood:Math.round(G.RT.day.moods.reduce((a,b)=>a+b,0)/Math.max(1,G.RT.day.moods.length)), empty:G.RT.day.emptyHits, fail:__fail, calls:__calls, lastFail:window.__lastFail||null, byMinute:per}; }""", mins)
