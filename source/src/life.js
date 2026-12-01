@@ -50,7 +50,7 @@ function updateCrew(s, dt) { // returns true if it handled this staff member
     if (s.state === 'work') { s.timer -= dt; s.frame = 0; if (s.timer <= 0) { s.state = 'idle'; s.timer = 2; s.done && s.done(); } return true; }
     s.timer -= dt; if (s.timer > 0) return true;
     const fc = DEPTS.findIndex(d => d.id === 'foodcourt'); const sp = RT.spills.find(p => inb(p.x, p.y) && W.zone[idx(p.x, p.y)] === fc && !RT.staff.some(o => o.target === p));
-    if (!sp) { s.timer = 4; if (Math.random() < 0.3) { const t = randomZoneTile(['foodcourt']); if (t) { s.state = 'walk'; goTo(s, t[0] + 0.5, t[1] + 0.7); s.onArrive = () => { s.state = 'idle'; s.timer = 3; }; } } return true; }
+    if (!sp) { s.timer = 4; if (Math.random() < 0.12 && staffBreak(s)) return true; if (Math.random() < 0.3) { const t = randomZoneTile(['foodcourt']); if (t) { s.state = 'walk'; goTo(s, t[0] + 0.5, t[1] + 0.7); s.onArrive = () => { s.state = 'idle'; s.timer = 3; }; } } return true; }
     s.target = sp; s.state = 'walk'; goTo(s, sp.x + 0.5, sp.y + 0.75);
     s.onArrive = () => { s.state = 'work'; s.timer = 2.4; if (Math.random() < 0.4) sayStaff(s, pick(Math.random, ['every. single. day.', 'who eats noodles like that', 'i went to college for this. okay i didn\'t.', 'got it, got it.'])); s.done = () => { const i = RT.spills.indexOf(sp); if (i >= 0) RT.spills.splice(i, 1); s.target = null; s.timer = 3; }; };
     return true;
@@ -60,7 +60,7 @@ function updateCrew(s, dt) { // returns true if it handled this staff member
     s.timer -= dt; s.frame = 0; if (s.timer > 0) return true;
     const loose = (RT.carts || []).filter(k => !k.claimed);
     if (s.train && (s.train >= 5 || !loose.length)) { const b = cartBay(); s.state = 'walk'; goTo(s, b[0], b[1]); s.onArrive = () => { s.state = 'idle'; s.timer = 3; RT.cartsIn = (RT.cartsIn || 0) + s.train; s.train = 0; if (Math.random() < 0.5) sayStaff(s, pick(Math.random, ['and that\'s the train, folks.', 'choo choo.', 'my calves are enormous now.'])); }; return true; }
-    if (!loose.length) { s.timer = 5; return true; }
+    if (!loose.length) { if (!staffBreak(s)) s.timer = 5; return true; }
     loose.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)); const k = loose[0]; k.claimed = true;
     s.state = 'walk'; goTo(s, k.x / T, k.y / T); s.onArrive = () => { const i = RT.carts.indexOf(k); if (i >= 0) { RT.carts.splice(i, 1); s.train++; } s.state = 'idle'; s.timer = 0.5; };
     return true;

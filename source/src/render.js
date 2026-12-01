@@ -94,7 +94,8 @@ function drawPerson(e, look, carryList) {
   const dk = e.dir === 'left' || e.dir === 'right' ? 'side' : e.dir; const fr = FRAMEMAP[e.frame || 0] || 0;
   shadow(e.x, e.y + 0.5, look.kid ? 5 : 6);
   const ps = personSprite(look, dk, fr, carryList && carryList.length); if (e.fallT > 0) { drawFallen(e, ps, e.x, e.y); return; }
-  drawSpr(ps, e.x - 9, e.y - 24 - Math.round(e.z || 0), e.dir === 'left');
+  const sway = e.n && e.n.buzz > 55 ? Math.round(Math.sin(R.t * 2.6 + (e.id || 0)) * 2) : 0; // drunk
+  drawSpr(ps, e.x - 9 + sway, e.y - 24 - Math.round(e.z || 0), e.dir === 'left');
   if (carryList) carryList.forEach((k, i) => drawSpr(crateSprite(k), e.x - 7, e.y - 34 - i * 8));
 }
 
@@ -187,6 +188,7 @@ function render() {
   for (const [, k, e] of list) {
     if (k === 0) objDraw(e);
     else if (k === 1) { const off = e.leaving ? e.t * 30 : e.enter * 28; g.globalAlpha = e.leaving ? Math.max(0, 1 - e.t) : 1 - e.enter * 0.8; drawSpr(carSprite(e.col), e.x - 9, e.y - 13 + off); g.globalAlpha = 1; }
+    else if (e.hidden) continue;
     else if (k === 2) { if (e.cart && e.dir === 'up') drawCartBy(e); drawPerson(e, e.look); if (e.cart && e.dir !== 'up') drawCartBy(e); if (e.tray && e.state === 'walk') drawSpr(propSprite('tray', 0), e.x - 5, e.y - 20); }
     else if (k === 3) { drawPerson(e, e.look, e.carry ? [e.carry] : null); if (e.train) drawTrain(e, e.train); }
     else if (k === 4) drawBoss();

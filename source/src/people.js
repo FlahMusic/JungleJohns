@@ -200,12 +200,14 @@ function talkCustomer(c) {
   p.talks++; p.irk += 1; const n = p.talks, name = personaName(c) + (p.reg ? ' · regular' : '');
   if (c.type === 'kid' && n <= 2) return showDialog(personaName(c), line('kid'), null, null, null, faceOf(c, 'happy'));
   if (c.look.costume) { if (c.look.costume === 'banana') foundSecret('banana'); return showDialog(name, pick(Math.random, COSTUME_LINES[c.look.costume]), null, null, null, faceOf(c, 'happy')); }
+  const V = vibeOf(c); if (c.doing && LIFE[c.doing.id] && LIFE[c.doing.id].busy && Math.random() < 0.7) { p.talks--; bubble(c, pick(Math.random, LIFE[c.doing.id].busy), 2.6, 'mad'); emote(c, pick(Math.random, ['anger', 'dots', 'eyes']), 1.6); return; }
   if (n === 1) { // the first thing they tell you: a regular's story so far, or whatever's on a stranger's mind
     if (p.reg) { const f = F(); f.met = f.met || {}; const R = REG[p.reg], seen = f.met[p.reg] || { n: 0, day: 0 }; if (seen.day !== ST.day) { seen.n++; seen.day = ST.day; f.met[p.reg] = seen; }
       moodHit(c, 4); return showDialog(name, R.story[Math.min(R.story.length - 1, seen.n - 1)], null, seen.n === 1 ? 'A regular. Talk to them on other days to hear how it goes.' : null, null, faceOf(c, 'happy')); }
-    moodHit(c, 3); return showDialog(name, pick(Math.random, A.hi) + ' ' + p.topic, null, null, null, faceOf(c, 'happy'));
+    moodHit(c, 3); if (V && Math.random() < 0.55) return showDialog(name + ' · ' + V.tag, pick(Math.random, V.hi), null, null, null, faceOf(c, 'happy'));
+    return showDialog(name + (V ? ' · ' + V.tag : ''), pick(Math.random, A.hi) + ' ' + p.topic, null, null, null, faceOf(c, 'happy'));
   }
-  if (p.irk <= Math.ceil(p.patience * 0.5)) return showDialog(name, pick(Math.random, A.more), null, null, null, faceOf(c, 'n'));
+  if (p.irk <= Math.ceil(p.patience * 0.5)) return showDialog(name, V && Math.random() < 0.5 ? pick(Math.random, V.mutter) : pick(Math.random, A.more), null, null, null, faceOf(c, 'n'));
   if (p.irk <= p.patience) { moodHit(c, -4); bubble(c, bagPick('annoyed', ANNOYED), 3, 'mad'); emote(c, pick(Math.random, ['sweat', 'dots', 'anger']), 2); return; }
   if (p.irk === p.patience + 1) { moodHit(c, -8); bubble(c, pick(Math.random, FUMING), 3, 'mad'); emote(c, 'steam', 3); showDialog(name, pick(Math.random, FUMING), null, 'They\'re about to snap. Maybe give them some space.', null, faceOf(c, 'fume')); return; }
   // they snap: a shove, or they storm out

@@ -664,7 +664,7 @@ function tankSprite(kind, frame, hungry) {
 // spills
 function spillSprite(kind) {
   return spr('spill_' + kind, 16, 16, g => {
-    const c = { milk: '#f6f6f0', salsa: '#c8301e', pickle: '#7aa83a', grape: '#7a2a8a', water: '#9ad0f0', pizza: '#e8a030', noodles: '#f2d880', froyo: '#ffc0e0', soda: '#6a3a1a', puke: '#a8b840' }[kind] || '#c8a070';
+    const c = { milk: '#f6f6f0', salsa: '#c8301e', pickle: '#7aa83a', grape: '#7a2a8a', water: '#9ad0f0', pizza: '#e8a030', noodles: '#f2d880', froyo: '#ffc0e0', soda: '#6a3a1a', puke: '#a8b840', pee: '#ecd848' }[kind] || '#c8a070';
     oval(g, 8, 9, 6.5, 4, c); oval(g, 4, 11, 2.5, 2, c); oval(g, 12, 7, 2.5, 2, c); P(g, 6, 7, 3, 1, shade(c, 0.5));
     if (kind === 'salsa') { P(g, 7, 9, 1, 1, '#2a8a2a'); P(g, 10, 10, 1, 1, '#f2e0a0'); }
     if (kind === 'pickle') { P(g, 5, 8, 2, 1, '#e8f4f8'); P(g, 11, 10, 1, 2, '#e8f4f8'); P(g, 8, 10, 3, 1, '#4a7a2a'); }

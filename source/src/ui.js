@@ -100,6 +100,7 @@ function bindMenu() {
   on('m-resume', () => closeMenu()); on('m-journal', () => openMenu('journal')); on('m-map', () => openMenu('map'));
   on('m-quit', () => { closeMenu(); saveMid(); location.reload(); });
   on('s-clean', () => { ST.settings.clean = !ST.settings.clean; openMenu('pause'); });
+  on('s-lower', () => { ST.settings.lower = ST.settings.lower === false; openMenu('pause'); });
   on('s-music', () => { ST.settings.music = !ST.settings.music; AU.musicOn = ST.settings.music; openMenu('pause'); });
   on('s-sfx', () => { ST.settings.sfx = !ST.settings.sfx; AU.sfxOn = ST.settings.sfx; openMenu('pause'); });
   on('t-new', () => { if (hasSave() && !UI.confirmNew) { UI.confirmNew = true; $('#t-new').textContent = 'Erase save and start over?'; return; } beginGame(false); });
@@ -146,6 +147,7 @@ function pauseHTML() {
   return `<h2>Paused</h2><div class="col">
   <button id="m-resume" class="buy">Resume</button><button id="m-journal">Quest log (J)</button><button id="m-map">Map (M)</button>
   <button id="s-clean">Swearing: ${ST.settings.clean ? 'off (clean mode)' : 'on'}</button>
+  <button id="s-lower">Talk: ${ST.settings.lower === false ? 'normal' : 'lowercase, casual'}</button>
   <button id="s-music">Music: ${ST.settings.music ? 'on' : 'off'}</button><button id="s-sfx">Sound: ${ST.settings.sfx ? 'on' : 'off'}</button>
   <button id="m-quit">Save and quit</button></div>
   <p class="small">Move: WASD / arrows. Brake: Shift. Use / talk: Space or E. Tools: 1-4 or Q. Map: M. Quest log: J. Skates on/off: R.</p>`;

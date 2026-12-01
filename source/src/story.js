@@ -40,10 +40,10 @@ function storyStartDay() {
 }
 // a weirdo or two shows up with a yellow ! (different ones on different days)
 function offerSides() {
-  const sd = ST.side, busy = Object.keys(sd).filter(k => sd[k].state === 'on').length; if (busy >= 2) return;
+  const sd = ST.side, busy = Object.keys(sd).filter(k => sd[k].state === 'on').length; if (busy >= 3) return;
   const r = mkRng(ST.day * 4241 + 17), pool = Object.keys(SIDE).filter(id => (!sd[id] || sd[id].state === 'off') && ST.day >= SIDE[id].minDay && !RT.snpcs.find(n => n.id === SIDE[id].who));
   pool.sort(() => r() - 0.5);
-  for (const id of pool.slice(0, 2 - busy)) { spawnSnpc(SIDE[id].who, SIDE[id].zones); const n = RT.snpcs.find(n => n.id === SIDE[id].who); if (n) { n.offer = id; sd[id] = { state: 'offer', step: 0 }; } }
+  for (const id of pool.slice(0, 3 - busy)) { spawnSnpc(SIDE[id].who, SIDE[id].zones); const n = RT.snpcs.find(n => n.id === SIDE[id].who); if (n) { n.offer = id; sd[id] = { state: 'offer', step: 0 }; } }
 }
 function chapterDone(line) { if (line === 'main') return S().step >= MAIN[S().ch].steps.length; if (line === 'heist') return ST.heist.state === 'done'; return !!(ST.side[line] && ST.side[line].state === 'done'); }
 function advance(line) {

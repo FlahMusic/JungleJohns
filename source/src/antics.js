@@ -143,7 +143,7 @@ function spawnActor(id, where, o = {}) {
 function sayE(e, text, t, kind = 'say') { if (!e) return; if (e === PL) PL.bubble = { text: say(text), t, kind }; else if (RT.custs.includes(e) || (RT.snpcs || []).includes(e)) e.bubble = { text: say(text), t, kind }; else sayStaff(e, text, t); }
 function sayTime(text) { return Math.max(1.6, Math.min(4.2, 1 + text.length * 0.045)); }
 function exitTile() { const d = pick(Math.random, [W.spots.mainDoorIn, W.spots.exitIn]); return [d[0], d[1]]; }
-function crowdNear(x, y, r = 9 * T, n = 3) { return RT.custs.filter(c => !custOutside(c) && Math.hypot(c.x - x, c.y - y) < r && c.state !== 'gone').sort(() => Math.random() - 0.5).slice(0, n); }
+function crowdNear(x, y, r = 9 * T, n = 3) { return RT.custs.filter(c => !c.hidden && !custOutside(c) && Math.hypot(c.x - x, c.y - y) < r && c.state !== 'gone').sort(() => Math.random() - 0.5).slice(0, n); }
 const CROWD_WOO = ['WORLDSTAR', 'oh SHIT', 'get him!', 'not in the cheese shop!', 'somebody film this', 'F', 'i\'m going LIVE', 'this store, man', 'do it again', 'ayy', 'lmaooo', 'my son is watching this', 'best grocery store in ohio'];
 function beat(b, A) {
   const [cmd, a1, a2, a3, a4] = b, wait = s => { let t = s; return dt => (t -= dt) <= 0; };
@@ -225,7 +225,7 @@ const BOSS_AMMO = ['tomato', 'egg', 'pie', 'pickle', 'cabbage', 'baguette', 'fis
 function bossThrow() {
   if (RT.dialog || RT.menu || acting() || (RT.bossThrowT || 0) > RT.dayT) return; RT.bossThrowT = RT.dayT + 0.45;
   const dv = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[PL.dir] || [0, 1];
-  let best = null, bs = 1e9; for (const e of RT.custs.concat(RT.snpcs || [], RT.staff)) { if (e.kind === 'cashier' && !e.x) continue; const [x, y] = posOf(e), dx = x - PL.x, dy = y - PL.y, d = Math.hypot(dx, dy); if (d < 8 || d > 9 * T) continue; const along = (dx * dv[0] + dy * dv[1]) / d; if (along < 0.55) continue; const sc = d * (2 - along); if (sc < bs) { bs = sc; best = e; } }
+  let best = null, bs = 1e9; for (const e of RT.custs.concat(RT.snpcs || [], RT.staff)) { if ((e.kind === 'cashier' && !e.x) || e.hidden) continue; const [x, y] = posOf(e), dx = x - PL.x, dy = y - PL.y, d = Math.hypot(dx, dy); if (d < 8 || d > 9 * T) continue; const along = (dx * dv[0] + dy * dv[1]) / d; if (along < 0.55) continue; const sc = d * (2 - along); if (sc < bs) { bs = sc; best = e; } }
   const item = pick(Math.random, BOSS_AMMO); ST.money -= 2; RT.day.thrown = (RT.day.thrown || 0) + 1;
   if (!best) { throwAt(PL, [PL.x + dv[0] * 70, PL.y + dv[1] * 70], item, { spill: 0.7 }); return; }
   throwAt(PL, best, item, { onHit: () => reactToBoss(best) }); addRep(-0.15);

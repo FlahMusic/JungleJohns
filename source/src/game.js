@@ -20,7 +20,16 @@ const MAX_CUSTS = 70;
 function eventToday(day = ST.day) { const c = ((day - 1) % 28) + 1; return EVENTS.find(e => e.day === c || e.day + 1 === c) || null; }
 function isOpen() { return ST.phase === 'day'; }
 function typo(s) { return String(s).replace(/(^|[\s(\[{])"/g, '$1\u201c').replace(/"/g, '\u201d').replace(/'/g, '\u2019'); }
-function say(s) { s = s.replace(/\{store\}/g, CONFIG.storeName).replace(/\{owner\}/g, CONFIG.ownerName); if (ST.settings && ST.settings.clean) CLEAN.forEach(([a, b]) => s = s.replace(a, b)); return typo(s); }
+function say(s) { s = s.replace(/\{store\}/g, CONFIG.storeName).replace(/\{owner\}/g, CONFIG.ownerName); if (ST.settings && ST.settings.clean) CLEAN.forEach(([a, b]) => s = s.replace(a, b)); if (!ST.settings || ST.settings.lower !== false) s = casual(s); return typo(s); }
+// lowercase mode: everybody texts like they're 35 and tired. SHOUTING stays shouting, contractions lose the apostrophe, 'you' turns into 'u' about half the time
+function casual(s) {
+  let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  const words = s.match(/[A-Za-z][A-Za-z']*/g) || [], shout = w => { const b = w && w.replace(/'/g, ''); return !!b && b.length >= 2 && b === b.toUpperCase(); }; let wi = 0;
+  s = s.replace(/[A-Za-z][A-Za-z']*/g, w => { const i = wi++; if (shout(w) || (w.length === 1 && w === w.toUpperCase() && (shout(words[i - 1]) || shout(words[i + 1])))) return w; return w.toLowerCase(); });
+  s = s.replace(/\b([A-Za-z]+)'(t|m|s|ve|d|re|T|M|S|VE|D|RE)\b/g, '$1$2');
+  if ((h & 3) < 2) s = s.replace(/\byou\b/g, 'u').replace(/\byour\b/g, 'ur').replace(/\byoure\b/g, 'ur');
+  return s;
+}
 const BAGS = {};
 function line(cat) { // shuffle bag: no repeats until the pool runs out
   let b = BAGS[cat]; if (!b || !b.length) { b = BAGS[cat] = LINES[cat].map((_, i) => i).sort(() => Math.random() - 0.5); }
@@ -91,7 +100,7 @@ function spawnInside() { // a shopper already in the store: parked car outside, 
 }
 function mkCust(type, car, door) {
   const look = randomLook(Math.random, type, true); const c = { id: RT.nextId++, type, look, x: car.x, y: car.y + 10, dir: 'down', frame: 0, anim: 0, state: 'toStore', path: null, pi: 0, mood: 62 + Math.random() * 10, items: 0, spend: 0, list: [], car, door, bubble: null, lostDone: false, wait: 0, timer: 0, speed: type === 'old' ? 36 : type === 'kid' ? 56 : 46 + Math.random() * 10, seen: {}, hist: [] };
-  RT.custs.push(c); makePersona(c); const tgt = door === 'side' ? W.spots.sideDoorIn : W.spots.mainDoorIn; goTo(c, tgt[0], tgt[1]); return c;
+  RT.custs.push(c); makePersona(c); brainInit(c); const tgt = door === 'side' ? W.spots.sideDoorIn : W.spots.mainDoorIn; goTo(c, tgt[0], tgt[1]); return c;
 }
 function goTo(e, tx, ty) { const p = findPath(e.x / T, e.y / T - 0.2, tx, ty); e.path = p; e.pi = 1; e.goal = [tx, ty]; if (!p) { e.path = [[Math.floor(tx), Math.floor(ty)]]; e.pi = 0; } return !!p; }
 function stepPath(e, dt, spd) {
@@ -109,6 +118,7 @@ function custTile(c) { return [Math.floor(c.x / T), Math.floor((c.y - 3) / T)]; 
 function nextTask(c) {
   if (!isOpen()) { c.list = []; c.hold = null; }
   if (c.hold) { if (c.hold.state === 'active' || c.hold.state === 'offer') { if (goLoiter(c, c.holdZones)) return; } c.hold = null; }
+  if (brainPick(c)) return; // something that isn't shopping: piss, smoke, gawk, start shit with a stranger
   if (c.kid && !c.sawElvis && Math.random() < 0.6 && W.spots.elvis) { c.sawElvis = true; c.state = 'walk'; c.then = 'elvis'; goTo(c, W.spots.elvis[0] + (Math.random() - 0.5) * 2, W.spots.elvis[1] + Math.random()); return; }
   if (c.type !== 'kid' && !c.tasted && isOpen() && RT.dayT > 30 && Math.random() < 0.14) { c.tasted = true; const s = W.stools.find(s => !s.cust); if (s) { s.cust = c; c.stool = s; c.state = 'walk'; c.then = 'sit'; goTo(c, s.x + 0.5, s.y + 0.75); return; } }
   if (c.list.length) {
@@ -158,7 +168,7 @@ function updateCust(c, dt) {
   c.hist.push([c.x, c.y]); if (c.hist.length > 30) c.hist.shift();
   if ((c.state === 'order' || c.state === 'eat') && updateFood(c, dt)) return;
   if (c.state === 'favor') { updateFavorCust(c, dt); return; }
-  const spd = c.speed * (c.state === 'follow' ? 1.6 : 1);
+  const spd = c.speed * (c.state === 'follow' ? 1.6 : 1) * (c.rush ? 1.7 : 1);
   switch (c.state) {
     case 'toStore': if (stepPath(c, dt, spd)) nextTask(c); break;
     case 'walk': if (stepPath(c, dt, spd)) arrive(c); break;
@@ -192,6 +202,8 @@ function updateCust(c, dt) {
       c.timer -= dt; c.frame = 0; if ((c.lookT = (c.lookT || 0) - dt) <= 0) { c.lookT = 1 + Math.random() * 2; c.dir = pick(Math.random, ['down', 'left', 'right', 'up', 'down']); }
       if (c.timer <= 0) nextTask(c); break;
     }
+    case 'doing': tickDoing(c, dt); break;
+    case 'tagalong': tagAlong(c, dt); break;
     case 'exitOut': if (stepPath(c, dt, spd)) { c.state = 'gone'; finishCust(c); } break;
   }
   // passing hazards
@@ -207,6 +219,7 @@ function arrive(c) {
   else if (t === 'elvis') { c.state = 'elvis'; c.timer = 3 + Math.random() * 3; if (c.kid) { c.kid.mood = Math.min(100, c.kid.mood + 8); } if (!ST.anims.elvis.broken) { moodHit(c, 6); if (Math.random() < 0.4) bubble(c.kid || c, line('elvis'), 3); } }
   else if (t === 'loiter') { c.state = 'loiter'; c.timer = 2.5 + Math.random() * 4; }
   else if (t === 'exit') { c.state = 'exitOut'; const car = c.car; goTo(c, car.x / T, car.y / T + 0.2); if (Math.random() < 0.3) bubble(c, c.mood > 70 ? line('leaveHappy') : c.mood < 40 ? line('leaveMad') : 'later.', 3, c.mood < 40 ? 'mad' : 'say'); }
+  else if (t === 'do') startDoing(c);
   else nextTask(c);
 }
 function buy(c) {
@@ -285,16 +298,16 @@ function updateStaff(dt) {
     if (s.kind === 'stocker') {
       if (!isOpen() && ST.minute > CLOSE_MIN) { s.timer = 999; return; }
       const cands = DEPTS.filter(d => d.max && d.crate && deptOpen(d) && fill(d.id) < 0.7 && !RT.staff.some(o => o !== s && o.target === d.id)).sort((a, b) => fill(a.id) - fill(b.id));
-      if (!cands.length) { s.timer = 20; return; }
+      if (!cands.length) { if (!staffBreak(s)) s.timer = 20; return; }
       const d = cands[0]; s.target = d.id; const pal = W.pallets.find(p => p.crate === d.crate); if (!pal) { s.timer = 20; return; }
       s.state = 'walk'; goTo(s, pal.x + 0.5, pal.y + 1.75);
       s.onArrive = () => { const cost = crateCost(d.crate); if (ST.money < cost) { s.state = 'idle'; s.timer = 30; s.target = null; return; } ST.money -= cost; RT.day.wholesale += cost; s.carry = d.crate; const f = pick(Math.random, W.fronts[d.id]); s.state = 'walk'; goTo(s, f[0] + 0.5, f[1] + 0.75); s.onArrive = () => { s.state = 'work'; s.timer = 1.2; s.done = () => { ST.stock[d.id] = Math.min(d.max, ST.stock[d.id] + CRATES[d.crate].units); s.carry = null; s.target = null; s.timer = 75; }; }; };
     } else if (s.kind === 'janitor') {
-      const free = RT.spills.filter(p => !RT.staff.some(o => o.target === p)); if (!free.length) { s.timer = 6; return; }
+      const free = RT.spills.filter(p => !RT.staff.some(o => o.target === p)); if (!free.length) { if (!staffBreak(s)) s.timer = 6; return; }
       free.sort((a, b) => Math.hypot(a.x * T - s.x, a.y * T - s.y) - Math.hypot(b.x * T - s.x, b.y * T - s.y)); const sp = free[0]; s.target = sp; s.state = 'walk'; goTo(s, sp.x + 0.5, sp.y + 0.75);
       s.onArrive = () => { s.state = 'work'; s.timer = 2.2; s.done = () => { const i = RT.spills.indexOf(sp); if (i >= 0) RT.spills.splice(i, 1); s.target = null; s.timer = 10; }; };
     } else if (s.kind === 'tech') {
-      const k = Object.keys(ANIMS).find(k => W.anims[k] && ST.anims[k].broken); if (!k) { s.timer = 10; return; }
+      const k = Object.keys(ANIMS).find(k => W.anims[k] && ST.anims[k].broken); if (!k) { if (!staffBreak(s)) s.timer = 10; return; }
       const o = W.objs.find(o => o.anim === k); const f = [o.x + 0.5, o.y + o.h + 0.75]; s.state = 'walk'; goTo(s, f[0], f[1]);
       s.onArrive = () => { s.state = 'work'; s.timer = 3.5; s.done = () => { ST.anims[k].broken = false; ST.anims[k].fix = 0; s.timer = 20; }; };
     }
@@ -361,7 +374,7 @@ function targetInfo() {
   const gv = ST.phase === 'day' && giverNear(f); if (gv && !PL.onCash) { const m = giverMarker(gv); return { act: 'giver', g: gv, label: `Space: talk to ${gv.gv.name}` + (m === '?' ? ' (job done!)' : m === '!' ? ' (has a job)' : '') }; }
   // customers first
   let best = null, bd = 14;
-  for (const c of RT.custs) { const d = Math.hypot(c.x - f.px, c.y - 4 - f.py); if (d < bd) { bd = d; best = c; } }
+  for (const c of RT.custs) { if (c.hidden) continue; const d = Math.hypot(c.x - f.px, c.y - 4 - f.py); if (d < bd) { bd = d; best = c; } }
   for (const s of RT.staff) { const d = Math.hypot(s.x - f.px, s.y - 4 - f.py); if (d < bd) { bd = d; best = s; } }
   const o = inb(f.tx, f.ty) ? W.objAt.get(idx(f.tx, f.ty)) : null;
   const spill = RT.spills.find(s => (s.x === f.tx && s.y === f.ty) || (s.x === Math.floor(PL.x / T) && s.y === Math.floor((PL.y - 3) / T)));
@@ -519,7 +532,7 @@ function update(dt) {
   if (RT.dialog || (RT.menu && RT.menu !== 'map')) { updateUI(dt); return; }
   const sub = 1;
   for (let i = 0; i < sub; i++) {
-    updateDay(dt); if (RT.menu === 'report') break; updatePlayer(dt); updateFun(dt); updatePeople(dt); updateLater(dt); updateStaffTalk(dt); updateStory(dt); updateAntics(dt); maybeFavor(dt);
+    updateDay(dt); if (RT.menu === 'report') break; updatePlayer(dt); updateFun(dt); updatePeople(dt); updateLater(dt); updateStaffTalk(dt); updateStory(dt); updateAntics(dt); updateBrains(dt); maybeFavor(dt);
     for (let k = RT.custs.length - 1; k >= 0; k--) { const c = RT.custs[k]; if (c) updateCust(c, dt); }
     updateLanes(dt); updateStaff(dt); updateCars(dt);
     if (RT.elvisT > 0) { RT.elvisT -= dt; if (Math.random() < dt * 4) RT.parts.push({ x: W.spots.elvis[0] * T + (Math.random() - 0.5) * 20, y: (W.spots.elvis[1] - 3) * T, vx: (Math.random() - 0.5) * 20, vy: -25, t: 1.4, note: true, c: pick(Math.random, ['#ffe14d', '#ff8fc0', '#9ff0ff']) }); }
